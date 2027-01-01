@@ -6,9 +6,86 @@
 //  Copyright © 2020 ensan. All rights reserved.
 //
 
+import AVFoundation
 import func AudioToolbox.AudioServicesPlaySystemSound
 import typealias AudioToolbox.SystemSoundID
+import Foundation
 import class UIKit.UIImpactFeedbackGenerator
+
+/// 低めで丸みのある「コトコト」系打鍵音をその場で合成して鳴らす（自分用キーボード開発）。
+/// 音源ファイルを持たず、短い減衰する低音のバーストを生成する。
+/// 消音モードでも鳴るよう AVAudioSession のカテゴリは .playback を使うが、
+/// キーボード拡張での実際の挙動（フルアクセス要否含む）は実機確認が必要。
+private enum SoftThockSound {
+    @MainActor private static var players: [AVAudioPlayer] = []
+    @MainActor private static var sessionConfigured = false
+    @MainActor private static var cache: [Int: Data] = [:]
+
+    @MainActor
+    static func play(baseFrequency: Double) {
+        if !sessionConfigured {
+            sessionConfigured = true
+            try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
+        let key = Int(baseFrequency)
+        let data = cache[key] ?? makeWAV(baseFrequency: baseFrequency)
+        cache[key] = data
+        guard let player = try? AVAudioPlayer(data: data) else {
+            return
+        }
+        player.volume = 0.9
+        players.removeAll { !$0.isPlaying }
+        players.append(player)
+        player.play()
+    }
+
+    /// 16bit PCM WAVを生成する。基音＋倍音を指数減衰させ、柔らかい打鍵感にする。
+    private static func makeWAV(baseFrequency: Double) -> Data {
+        let sampleRate = 44_100.0
+        let duration = 0.09
+        let frameCount = Int(sampleRate * duration)
+        var samples = Data()
+        samples.reserveCapacity(frameCount * 2)
+        for frame in 0 ..< frameCount {
+            let t = Double(frame) / sampleRate
+            let envelope = exp(-t * 55.0)
+            let value = envelope * (
+                0.75 * sin(2.0 * .pi * baseFrequency * t)
+                    + 0.25 * sin(2.0 * .pi * baseFrequency * 2.02 * t)
+                    + 0.08 * sin(2.0 * .pi * baseFrequency * 3.1 * t)
+            )
+            let clamped = max(-1.0, min(1.0, value))
+            var intSample = Int16(clamped * 32_767.0).littleEndian
+            withUnsafeBytes(of: &intSample) { samples.append(contentsOf: $0) }
+        }
+        var wav = Data()
+        func appendString(_ string: String) { wav.append(contentsOf: Array(string.utf8)) }
+        func appendUInt32(_ value: UInt32) {
+            var v = value.littleEndian
+            withUnsafeBytes(of: &v) { wav.append(contentsOf: $0) }
+        }
+        func appendUInt16(_ value: UInt16) {
+            var v = value.littleEndian
+            withUnsafeBytes(of: &v) { wav.append(contentsOf: $0) }
+        }
+        appendString("RIFF")
+        appendUInt32(UInt32(36 + samples.count))
+        appendString("WAVE")
+        appendString("fmt ")
+        appendUInt32(16)
+        appendUInt16(1) // PCM
+        appendUInt16(1) // mono
+        appendUInt32(UInt32(sampleRate))
+        appendUInt32(UInt32(sampleRate) * 2)
+        appendUInt16(2)
+        appendUInt16(16)
+        appendString("data")
+        appendUInt32(UInt32(samples.count))
+        wav.append(samples)
+        return wav
+    }
+}
 
 private enum UIImpactFeedbackGeneratorHolder {
     @MainActor static let generator = UIImpactFeedbackGenerator(style: .light)
@@ -46,33 +123,33 @@ public enum KeyboardFeedback<Extension: ApplicationSpecificKeyboardViewExtension
     /// 入力を伴う操作を行う際にフィードバックを返します。
     /// - Note: 押しはじめに鳴らす方が反応が良く感じます。
     public static func click() {
-        playSystemSound(1104)
+        playSoftThock(baseFrequency: 175)
         impactOnMainActor(intensity: 0.7)
     }
 
     /// タブの移動、入力の確定、小仮名濁点化、カーソル移動などを伴う操作を行う際にフィードバックを返します。
     /// - Note: 押しはじめに鳴らす方が反応が良く感じます。
     public static func tabOrOtherKey() {
-        playSystemSound(1156)
+        playSoftThock(baseFrequency: 205)
         impactOnMainActor(intensity: 0.75)
     }
 
     /// 文字の削除などを伴う操作を行う際に音を鳴らします。
     /// - Note: 押しはじめに鳴らす方が反応が良く感じます。
     public static func delete() {
-        playSystemSound(1155)
+        playSoftThock(baseFrequency: 135)
         impactOnMainActor(intensity: 0.75)
     }
 
     /// 文字の一括削除の操作を行う際にフィードバックを返します。
     public static func smoothDelete() {
-        playSystemSound(1105)
+        playSoftThock(baseFrequency: 115)
         impactOnMainActor(intensity: 0.8)
     }
 
     /// 操作のリセットを行うときにフィードバックを返します。
     public static func reset() {
-        playSystemSound(1533)
+        playSoftThock(baseFrequency: 95)
         impactOnMainActor(intensity: 1)
     }
 
@@ -82,6 +159,15 @@ public enum KeyboardFeedback<Extension: ApplicationSpecificKeyboardViewExtension
         Task { @MainActor in
             if enableHaptics {
                 UIImpactFeedbackGeneratorHolder.generator.impactOccurred(intensity: intensity)
+            }
+        }
+    }
+
+    /// 合成した柔らかい打鍵音の再生ラッパー
+    public static func playSoftThock(baseFrequency: Double) {
+        Task { @MainActor in
+            if enableSound {
+                SoftThockSound.play(baseFrequency: baseFrequency)
             }
         }
     }
