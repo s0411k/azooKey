@@ -746,6 +746,15 @@ public extension CustardInterfaceCustomKey {
                         longpress_actions: .none
                     )
                 ),
+                // 自分用: 削除キーの上フリックでも一括削除できるようにする
+                .init(
+                    type: .flickVariation(.top),
+                    key: .init(
+                        design: .init(label: .systemImage("xmark")),
+                        press_actions: [.smartDeleteDefault],
+                        longpress_actions: .none
+                    )
+                ),
             ]
         )
     }
