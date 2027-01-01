@@ -70,6 +70,10 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         EnableKeySound.value
     }
 
+    public static var keySoundPack: String {
+        SharedStore.userDefaults.string(forKey: "myKeyboardSoundPack") ?? "TurquoiseTealios"
+    }
+
     public static var enableHaptics: Bool {
         EnableKeyHaptics.value
     }

@@ -13,6 +13,7 @@ import SwiftUI
 
 struct SettingsHomeView: View {
     @State private var searchQuery: String = ""
+    @AppStorage("myKeyboardSoundPack", store: SharedStore.userDefaults) private var keySoundPack: String = "TurquoiseTealios"
     @Environment(\.requestReview) var requestReview
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
@@ -105,6 +106,12 @@ struct SettingsHomeView: View {
                     Section("サウンドと振動") {
                         BoolSettingView(.enableKeySound)
                             .searchKeys("サウンド", "音")
+                        Picker("打鍵音", selection: $keySoundPack) {
+                            Text("Turquoise Tealios").tag("TurquoiseTealios")
+                            Text("Alpacas").tag("Alpacas")
+                            Text("Holy Pandas").tag("HolyPandas")
+                            Text("NovelKeys Creams").tag("NovelKeysCreams")
+                        }
                         BoolSettingView(.enableKeyHaptics)
                             .searchKeys("サウンド", "振動")
                     }
@@ -112,6 +119,12 @@ struct SettingsHomeView: View {
                 } else {
                     Section("サウンド") {
                         BoolSettingView(.enableKeySound)
+                        Picker("打鍵音", selection: $keySoundPack) {
+                            Text("Turquoise Tealios").tag("TurquoiseTealios")
+                            Text("Alpacas").tag("Alpacas")
+                            Text("Holy Pandas").tag("HolyPandas")
+                            Text("NovelKeys Creams").tag("NovelKeysCreams")
+                        }
                     }
                     .searchKeys("サウンド", "音")
                 }

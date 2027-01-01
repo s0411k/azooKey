@@ -24,6 +24,7 @@ import Foundation
     static var keyViewFontSize: Double { get }
 
     static var enableSound: Bool { get }
+    static var keySoundPack: String { get }
     static var enableHaptics: Bool { get }
     static var enablePasteButton: Bool { get }
     static var hideResetButtonInOneHandedMode: Bool { get }

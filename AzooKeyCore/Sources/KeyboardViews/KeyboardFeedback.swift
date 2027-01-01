@@ -22,13 +22,13 @@ private enum SoftThockSound {
     @MainActor private static var cache: [Int: Data] = [:]
 
     @MainActor
-    static func play(key: String) {
+    static func play(key: String, pack: String) {
         if !sessionConfigured {
             sessionConfigured = true
             try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
             try? AVAudioSession.sharedInstance().setActive(true)
         }
-        let pack = UserDefaults.standard.string(forKey: "myKeyboardSoundPack") ?? "TurquoiseTealios"
+        let pack = Extension.SettingProvider.keySoundPack
         guard let base64 = EmbeddedKeySounds.packs[pack]?[key] ?? EmbeddedKeySounds.packs["Alpacas"]?[key],
               let data = Data(base64Encoded: base64),
               let player = try? AVAudioPlayer(data: data) else {
@@ -186,7 +186,7 @@ public enum KeyboardFeedback<Extension: ApplicationSpecificKeyboardViewExtension
     public static func playKeySound(key: String) {
         Task { @MainActor in
             if enableSound {
-                SoftThockSound.play(key: key)
+                SoftThockSound.play(key: key, pack: Extension.SettingProvider.keySoundPack)
             }
         }
     }

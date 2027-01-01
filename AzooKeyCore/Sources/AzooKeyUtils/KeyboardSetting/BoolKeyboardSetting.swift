@@ -101,7 +101,7 @@ public extension KeyboardSettingKey where Self == MemoryResetFlag {
 public struct EnableKeySound: BoolKeyboardSettingKey {
     public static let title: LocalizedStringKey = "キーの音"
     public static let explanation: LocalizedStringKey = "キーを押した際に音を鳴らします♪"
-    public static let defaultValue = false
+    public static let defaultValue = true
     public static let key: String = "sound_enable_setting"
 }
 
