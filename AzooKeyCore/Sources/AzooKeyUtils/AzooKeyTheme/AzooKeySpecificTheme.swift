@@ -76,20 +76,21 @@ extension AzooKeySpecificTheme: ApplicationSpecificKeyboardViewExtensionLayoutDe
         keyShadow: .init(color: .color(.black), radius: 0.5, x: 0, y: 0.75)
     )
 
+    /// 自分用テーマ: 白＋透明感＋光沢（ちゅるんとしたガラス感）
     public static let `default` = AzooKeyTheme(
-        backgroundColor: .system(.backgroundColor),
+        backgroundColor: .color(Color(.displayP3, red: 0.94, green: 0.96, blue: 0.985, opacity: 1)),
         picture: .none,
-        textColor: .dynamic(.primary),
+        textColor: .color(Color(.displayP3, red: 0.24, green: 0.24, blue: 0.28, opacity: 1)),
         textFont: .regular,
-        resultTextColor: .dynamic(.primary),
-        resultBackgroundColor: .system(.backgroundColor),
-        borderColor: .color(.init(white: 0, opacity: 0)),
+        resultTextColor: .color(Color(.displayP3, red: 0.24, green: 0.24, blue: 0.28, opacity: 1)),
+        resultBackgroundColor: .color(Color(.displayP3, red: 0.96, green: 0.975, blue: 0.995, opacity: 0.85)),
+        borderColor: .color(Color(.displayP3, white: 1, opacity: 0.95)),
         borderWidth: 1,
-        normalKeyFillColor: .system(.normalKeyColor),
-        specialKeyFillColor: .system(.specialKeyColor),
-        pushedKeyFillColor: .system(.highlightedKeyColor),
+        normalKeyFillColor: .color(Color(.displayP3, white: 1, opacity: 0.58)),
+        specialKeyFillColor: .color(Color(.displayP3, red: 0.90, green: 0.93, blue: 0.97, opacity: 0.45)),
+        pushedKeyFillColor: .color(Color(.displayP3, white: 1, opacity: 0.88)),
         suggestKeyFillColor: nil,
         suggestLabelTextColor: nil,
-        keyShadow: nil
+        keyShadow: .init(color: .color(Color(.displayP3, red: 0.62, green: 0.68, blue: 0.80, opacity: 0.35)), radius: 3, x: 0, y: 2)
     )
 }
