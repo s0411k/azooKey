@@ -28,7 +28,7 @@ private enum SoftThockSound {
             try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
             try? AVAudioSession.sharedInstance().setActive(true)
         }
-        let pack = UserDefaults.standard.string(forKey: "myKeyboardSoundPack") ?? "Alpacas"
+        let pack = UserDefaults.standard.string(forKey: "myKeyboardSoundPack") ?? "TurquoiseTealios"
         guard let base64 = EmbeddedKeySounds.packs[pack]?[key] ?? EmbeddedKeySounds.packs["Alpacas"]?[key],
               let data = Data(base64Encoded: base64),
               let player = try? AVAudioPlayer(data: data) else {
