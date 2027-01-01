@@ -990,6 +990,49 @@ final class InputManager {
         self.stopComposition()
     }
 
+    /// 実験的APIによる誤入力補正候補を通常候補へ混ぜる（自分用キーボード開発）。
+    /// Zenzaiが有効なときだけ、3文字以上の入力に対して最大3件を2番目以降に挿入する。
+    /// 正しい入力を壊さないよう、先頭候補は通常変換のまま残す。
+    @MainActor private func mergingTypoCorrectionCandidates(into mainResults: [Candidate], inputData: ComposingText, options: ConvertRequestOptions) -> [Candidate] {
+        @KeyboardSetting(.zenzaiEnable) var zenzaiToggle
+        guard zenzaiToggle, inputData.convertTarget.count >= 3 else {
+            return mainResults
+        }
+        let typoCandidates = self.kanaKanjiConverter.experimentalRequestTypoCorrection(
+            leftSideContext: String(self.getSurroundingText().leftText.suffix(20)),
+            composingText: inputData,
+            options: options,
+            inputStyle: inputData.input.last?.inputStyle ?? .direct,
+            config: .init(beamSize: 16, topK: 32, nBest: 3)
+        )
+        var seen = Set(mainResults.map(\.text))
+        var additions: [Candidate] = []
+        for typoCandidate in typoCandidates {
+            guard typoCandidate.correctedInput != inputData.convertTarget,
+                  !typoCandidate.convertedText.isEmpty,
+                  seen.insert(typoCandidate.convertedText).inserted else {
+                continue
+            }
+            additions.append(Candidate(
+                text: typoCandidate.convertedText,
+                value: 0,
+                composingCount: .surfaceCount(inputData.convertTargetCursorPosition),
+                lastMid: MIDData.一般.mid,
+                data: [],
+                isLearningTarget: false
+            ))
+            if additions.count >= 3 {
+                break
+            }
+        }
+        guard !additions.isEmpty else {
+            return mainResults
+        }
+        var merged = mainResults
+        merged.insert(contentsOf: additions, at: min(1, merged.count))
+        return merged
+    }
+
     /// 変換リクエストを送信し、結果をDisplayed Textにも反映する関数
     @MainActor func setResult() {
         let inputData = composingText.prefixToCursorPosition()
@@ -997,11 +1040,12 @@ final class InputManager {
         let options = self.getConvertRequestOptions(inputStylePreference: inputData.input.last?.inputStyle)
         debug("InputManager.setResult: options", options)
         let results = self.kanaKanjiConverter.requestCandidates(inputData, options: options)
+        let mainResults = self.mergingTypoCorrectionCandidates(into: results.mainResults, inputData: inputData, options: options)
 
         // 表示を更新する
         if !self.isSelected {
             if liveConversionEnabled {
-                let liveConversionText = self.liveConversionManager.updateWithNewResults(inputData, results.mainResults, firstClauseResults: results.firstClauseResults, convertTargetCursorPosition: inputData.convertTargetCursorPosition, convertTarget: inputData.convertTarget)
+                let liveConversionText = self.liveConversionManager.updateWithNewResults(inputData, mainResults, firstClauseResults: results.firstClauseResults, convertTargetCursorPosition: inputData.convertTargetCursorPosition, convertTarget: inputData.convertTarget)
                 self.displayedTextManager.updateComposingText(composingText: self.composingText, newLiveConversionText: liveConversionText)
             } else {
                 self.displayedTextManager.updateComposingText(composingText: self.composingText, newLiveConversionText: nil)
@@ -1010,7 +1054,7 @@ final class InputManager {
 
         if let updateResult {
             updateResult { model in
-                model.setResults(results.mainResults)
+                model.setResults(mainResults)
                 model.resetSupplementaryCandidates()
             }
             if inputData.convertTarget == "えもじ", #available(iOS 26, *) {
