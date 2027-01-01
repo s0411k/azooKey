@@ -37,3 +37,5 @@
 
 ## 打鍵音サンプルのライセンス
 Alpacas / Holy Pandas / NovelKeys Creams / Turquoise Tealios のpress音は kbsim (Copyright (c) Thomas Lai, MIT License) のものを使用。MIT License全文は各zip同梱のLICENSE.mdのとおり。
+
+- 2027-01-01: 打鍵音切り替え設定を追加。Actionsのrunner取得失敗のため再実行。
