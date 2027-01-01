@@ -22,6 +22,25 @@ private enum SoftThockSound {
     @MainActor private static var cache: [Int: Data] = [:]
 
     @MainActor
+    static func play(key: String) {
+        if !sessionConfigured {
+            sessionConfigured = true
+            try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
+        let pack = UserDefaults.standard.string(forKey: "myKeyboardSoundPack") ?? "Alpacas"
+        guard let base64 = EmbeddedKeySounds.packs[pack]?[key] ?? EmbeddedKeySounds.packs["Alpacas"]?[key],
+              let data = Data(base64Encoded: base64),
+              let player = try? AVAudioPlayer(data: data) else {
+            return
+        }
+        player.volume = 1.0
+        players.removeAll { !$0.isPlaying }
+        players.append(player)
+        player.play()
+    }
+
+    @MainActor
     static func play(baseFrequency: Double) {
         if !sessionConfigured {
             sessionConfigured = true
@@ -123,33 +142,33 @@ public enum KeyboardFeedback<Extension: ApplicationSpecificKeyboardViewExtension
     /// 入力を伴う操作を行う際にフィードバックを返します。
     /// - Note: 押しはじめに鳴らす方が反応が良く感じます。
     public static func click() {
-        playSoftThock(baseFrequency: 175)
+        playKeySound(key: "GENERIC_R\(Int.random(in: 0 ... 4))")
         impactOnMainActor(intensity: 0.7)
     }
 
     /// タブの移動、入力の確定、小仮名濁点化、カーソル移動などを伴う操作を行う際にフィードバックを返します。
     /// - Note: 押しはじめに鳴らす方が反応が良く感じます。
     public static func tabOrOtherKey() {
-        playSoftThock(baseFrequency: 205)
+        playKeySound(key: "ENTER")
         impactOnMainActor(intensity: 0.75)
     }
 
     /// 文字の削除などを伴う操作を行う際に音を鳴らします。
     /// - Note: 押しはじめに鳴らす方が反応が良く感じます。
     public static func delete() {
-        playSoftThock(baseFrequency: 135)
+        playKeySound(key: "BACKSPACE")
         impactOnMainActor(intensity: 0.75)
     }
 
     /// 文字の一括削除の操作を行う際にフィードバックを返します。
     public static func smoothDelete() {
-        playSoftThock(baseFrequency: 115)
+        playKeySound(key: "BACKSPACE")
         impactOnMainActor(intensity: 0.8)
     }
 
     /// 操作のリセットを行うときにフィードバックを返します。
     public static func reset() {
-        playSoftThock(baseFrequency: 95)
+        playKeySound(key: "SPACE")
         impactOnMainActor(intensity: 1)
     }
 
@@ -163,11 +182,11 @@ public enum KeyboardFeedback<Extension: ApplicationSpecificKeyboardViewExtension
         }
     }
 
-    /// 合成した柔らかい打鍵音の再生ラッパー
-    public static func playSoftThock(baseFrequency: Double) {
+    /// 埋め込み打鍵音サンプルの再生ラッパー
+    public static func playKeySound(key: String) {
         Task { @MainActor in
             if enableSound {
-                SoftThockSound.play(baseFrequency: baseFrequency)
+                SoftThockSound.play(key: key)
             }
         }
     }

@@ -34,3 +34,6 @@
 - きーにゃん / Simeji の非公開ソースは使わない。デザインは独自に作る。
 
 - 2027-01-01: Actionsを有効化し、ビルド確認を開始。
+
+## 打鍵音サンプルのライセンス
+Alpacas / Holy Pandas / NovelKeys Creams / Turquoise Tealios のpress音は kbsim (Copyright (c) Thomas Lai, MIT License) のものを使用。MIT License全文は各zip同梱のLICENSE.mdのとおり。
