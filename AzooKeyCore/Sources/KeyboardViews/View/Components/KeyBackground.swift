@@ -9,7 +9,7 @@ struct KeyBackground: View {
     var blendMode: BlendMode
 
     /// 自分用デザイン: ちゅるんとした丸みと、上のほうの光沢
-    private var cornerRadius: CGFloat { 14 }
+    private var cornerRadius: CGFloat { 16 }
 
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius)
@@ -24,12 +24,27 @@ struct KeyBackground: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(0.85),
-                                Color.white.opacity(0.25),
+                                Color.white.opacity(0.98),
+                                Color.white.opacity(0.45),
                                 Color.white.opacity(0.0),
                             ],
                             startPoint: .top,
                             endPoint: .center
+                        )
+                    )
+                    .padding(2)
+            }
+            .overlay {
+                // 下側の反射でぷっくりした厚みを出す
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.0),
+                                Color.white.opacity(0.35),
+                            ],
+                            startPoint: .center,
+                            endPoint: .bottom
                         )
                     )
                     .padding(2)
